@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Superluminal Lab — Relativistik & Fantastik Sim</title>
+<style>
+  :root{--bg:#071029;--card:#071a2a;--accent:#60a5fa;--muted:#94a3b8}
+  body{margin:0;font-family:Inter, system-ui, sans-serif;background:linear-gradient(180deg,#031028,#041b2e);color:#e6eef8;padding:18px}
+  .wrap{max-width:1100px;margin:0 auto}
+  h1{margin:0 0 6px;font-size:20px}
+  .grid{display:grid;grid-template-columns:360px 1fr;gap:16px}
+  .card{background:var(--card);padding:14px;border-radius:12px;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+  label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
+  input,select,button{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+  button{cursor:pointer;background:linear-gradient(90deg,var(--accent),#7dd3fc);color:#002338;font-weight:700}
+  .sim-area{height:440px;border-radius:10px;position:relative;overflow:hidden}
+  .track{position:absolute;left:8px;right:8px;top:50%;height:6px;background:rgba(255,255,255,0.03);transform:translateY(-50%);border-radius:6px}
+  .ship{position:absolute;top:50%;transform:translate(-50%,-120%);width:90px;height:40px;display:flex;align-items:center;justify-content:center}
+  .body{width:70px;height:28px;border-radius:8px;background:linear-gradient(90deg,#93c5fd,#1e3a8a)}
+  .muted{color:var(--muted);font-size:13px}
+  .tabs{display:flex;gap:8px;margin-bottom:10px}
+  .tab{padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.02);cursor:pointer}
+  .tab.active{background:linear-gradient(90deg,#184e7b,#0f172a);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.03)}
+  pre{background:#021226;padding:8px;border-radius:6px;overflow:auto}
+  footer{margin-top:8px;color:var(--muted);font-size:13px}
+  @media (max-width:880px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Superluminal Lab — Relativistik & Fantastik Sim</h1>
+    <p class="muted">Bu muhit *tajriba va ta'lim* uchun mo'ljallangan: haqiqiy jismlar bilan superluminal harakat xavfli va amalda mumkin emas. "Fantastik" rejimlari ilmiy tasdiq talab qiladi.</p>
+
+    <div class="grid">
+      <div class="card">
+        <div class="tabs">
+          <div class="tab active" data-mode="rel">Relativistik (v &lt; c)</div>
+          <div class="tab" data-mode="tach">Tachyon (v &gt; c)</div>
+          <div class="tab" data-mode="warp">Warp / Wormhole</div>
+        </div>
+
+        <label>Tezlik qiymati</label>
+        <input id="speed" type="number" value="270000" />
+        <select id="unit">
+          <option value="km/s">km/s</option>
+          <option value="m/s">m/s</option>
+          <option value="fraction">fraction of c</option>
+        </select>
+
+        <label>Dam olishdagi uzunlik L₀ (m)</label>
+        <input id="length" type="number" value="100" />
+
+        <label>Observer ramkada vaqt T (s)</label>
+        <input id="time" type="number" value="10" />
+
+        <label>Animatsiya tezligi (ko'rsatish uchun)</label>
+        <input id="animScale" type="number" value="50" />
+
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button id="run">Ishga tushur</button>
+          <button id="reset" style="background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,0.04)">Qayta</button>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="muted">Natijalar:</div>
+          <pre id="out">—</pre>
+        </div>
+
+        <footer>"Tachyon" va "Warp" rejimlari — ilmiy jihatdan tasdiqlanmagan. Bu rejimlarda siz matematik va illustrativ modellar bilan o'ynab ko'rishingiz mumkin.</footer>
+      </div>
+
+      <div class="card">
+        <div class="sim-area" id="simArea">
+          <div class="track"></div>
+          <div class="ship" id="ship" style="left:60px">
+            <div class="body"></div>
+          </div>
+          <div style="position:absolute;left:12px;top:12px;font-size:13px;color:var(--muted)">
+            <div>Yer soati: <span id="earthClock">0.0 s</span></div>
+            <div>Kemadagi soat: <span id="shipClock">0.0 s</span></div>
+            <div id="modeTag" style="margin-top:6px">Mode: Relativistik</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="max-width:1100px;margin-top:12px" class="card">
+      <div class="muted"><strong>CSV eksport:</strong> tajribangiz uchun natijalarni CSV shaklida yuklab olishingiz mumkin.</div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button id="export">CSV eksport</button>
+        <button id="help" style="background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,0.04)">Qanday ishlaydi?</button>
+      </div>
+      <div id="helpText" style="margin-top:8px;color:var(--muted);display:none">
+        Relativistik rejim: γ = 1 / sqrt(1-β²). Tachyon rejimida γ hayoliy (im) qiymatga aylanadi — biz uning modulini va fazasini ko'rsatamiz. Warp rejimida esa fazo-burilish parametrlari orqali effektni illyustratsiya qilamiz.
+      </div>
+    </div>
+  </div>
+
+<script>
+// Constants
+const c_m_s = 299792458;
+const c_km_s = c_m_s/1000; // km/s
+let mode = 'rel';
+// UI
+const tabs = document.querySelectorAll('.tab');
+const modeTag = document.getElementById('modeTag');
+tabs.forEach(t=>t.addEventListener('click', ()=>{tabs.forEach(x=>x.classList.remove('active'));t.classList.add('active');mode=t.dataset.mode;modeTag.textContent = 'Mode: ' + (mode==='rel'?'Relativistik':mode==='tach'?'Tachyon (fantastik)':'Warp / Wormhole');}));
+
+const qs = id=>document.getElementById(id);
+const speedEl = qs('speed');
+const unitEl = qs('unit');
+const lengthEl = qs('length');
+const timeEl = qs('time');
+const animScaleEl = qs('animScale');
+const out = qs('out');
+const runBtn = qs('run');
+const resetBtn = qs('reset');
+const ship = qs('ship');
+const simArea = qs('simArea');
+const earthClock = qs('earthClock');
+const shipClock = qs('shipClock');
+const exportBtn = qs('export');
+const helpBtn = qs('help');
+const helpText = qs('helpText');
+
+let animId=null;
+
+function parseSpeed(){
+  let val = parseFloat(speedEl.value);
+  if(isNaN(val)) return 0;
+  const unit = unitEl.value;
+  if(unit==='m/s') return val;
+  if(unit==='km/s') return val*1000;
+  if(unit==='fraction') return val * c_m_s;
+  return val;
+}
+
+function lorentzGamma(v){
+  const beta = v / c_m_s;
+  return 1/Math.sqrt(Math.max(0,1-beta*beta));
+}
+
+function tachyonGamma(v){
+  // For v>c, 1 - beta^2 < 0 => gamma = 1/sqrt(negative) = 1/(i*sqrt(|...|)) => imaginary
+  const beta = v / c_m_s;
+  const val = 1 - beta*beta;
+  const mag = 1/Math.sqrt(Math.abs(val));
+  const phase = val<0 ? Math.PI/2 : 0; // rough
+  return {mag,phase,beta};
+}
+
+function startSim(){
+  cancelAnimationFrame(animId);
+  const v = parseSpeed();
+  const L0 = Number(lengthEl.value)||0;
+  const T = Number(timeEl.value)||1;
+  const animScale = Number(animScaleEl.value)||50;
+  const areaW = simArea.clientWidth - 120;
+
+  if(mode==='rel'){
+    if(v>=c_m_s){ out.textContent = 'Eslatma: relativistik rejim uchun v < c bo\'lishi kerak.'; return; }
+    const beta = v / c_m_s;
+    const gamma = 1/Math.sqrt(1-beta*beta);
+    const contracted = L0 / gamma;
+    const shipTime = T / gamma;
+    const diff = T - shipTime;
+    out.innerHTML = `γ = ${gamma.toFixed(8)}
+Uzunlik: ${contracted.toFixed(8)} m (L0=${L0} m)
+Kemadagi vaqt: ${shipTime.toFixed(8)} s
+Farq: ${diff.toFixed(8)} s
+β = ${beta.toFixed(8)}`;
+
+    const screenDuration = Math.max(2000, Math.min(15000, T*animScale));
+    const start = performance.now();
+    function frame(now){
+      const t = now - start;
+      const frac = Math.min(1, t/screenDuration);
+      ship.style.left = (60 + areaW*frac) + 'px';
+      earthClock.textContent = (T*frac).toFixed(4)+' s';
+      shipClock.textContent = (shipTime*frac).toFixed(4)+' s';
+      if(frac<1) animId = requestAnimationFrame(frame);
+    }
+    animId = requestAnimationFrame(frame);
+  }
+  else if(mode==='tach'){
+    if(v<=c_m_s){ out.textContent = 'Tachyon rejimi uchun v > c kiritilsin.'; return; }
+    const tG = tachyonGamma(v);
+    // show magnitude and interpret: proper time becomes imaginary — we show apparent "phase" behavior
+    const contracted = L0 / tG.mag; // illustrative
+    out.innerHTML = `Tachyon model (fantastik):
+|γ| = ${tG.mag.toFixed(8)} (faza ≈ ${tG.phase} rad)
+(Ilmiy isbot yo'q)
+Uzunlik (ilustrativ): ${contracted.toFixed(8)} m
+β = ${tG.beta.toFixed(8)}`;
+
+    // animation: move ship *faster than light* -- visual only
+    const screenDuration = Math.max(800, Math.min(8000, (T*animScale)/10));
+    const start = performance.now();
+    function frame(now){
+      const t = now - start;
+      const frac = Math.min(1, t/screenDuration);
+      ship.style.left = (60 + areaW*frac) + 'px';
+      earthClock.textContent = (T*frac).toFixed(4)+' s';
+      // show imaginary proper time as oscillating quantity
+      const osc = Math.sin(frac*Math.PI*4) * (T/2);
+      shipClock.textContent = (osc).toFixed(4) + ' s (osc)';
+      if(frac<1) animId = requestAnimationFrame(frame);
+    }
+    animId = requestAnimationFrame(frame);
+  }
+  else if(mode==='warp'){
+    // Simple illustrative warp: show effective shortcut fraction based on parameter
+    // here speed input is treated as "warp factor" (1 = no warp, >1 shortens travel)
+    const warpFactor = parseFloat(speedEl.value) || 1;
+    const effective = Math.max(0.01, 1/warpFactor);
+    const effectiveTime = T * effective;
+    out.innerHTML = `Warp illustration (fantastik):
+Warp factor: ${warpFactor}
+Observer time T: ${T} s
+Effective travel time (illustrative): ${effectiveTime.toFixed(8)} s`;
+    const screenDuration = Math.max(2000, Math.min(10000, effectiveTime*animScale));
+    const start = performance.now();
+    function frame(now){
+      const t = now - start;
+      const frac = Math.min(1, t/screenDuration);
+      ship.style.left = (60 + areaW*frac) + 'px';
+      earthClock.textContent = (T*frac).toFixed(4)+' s';
+      shipClock.textContent = (effectiveTime*frac).toFixed(4)+' s';
+      if(frac<1) animId = requestAnimationFrame(frame);
+    }
+    animId = requestAnimationFrame(frame);
+  }
+}
+
+runBtn.addEventListener('click', startSim);
+resetBtn.addEventListener('click', ()=>{ cancelAnimationFrame(animId); ship.style.left='60px'; out.textContent='—'; earthClock.textContent='0.0 s'; shipClock.textContent='0.0 s';});
+
+exportBtn.addEventListener('click', ()=>{
+  // export simple CSV of inputs & outputs
+  const v = parseSpeed();
+  const L0 = Number(lengthEl.value)||0;
+  const T = Number(timeEl.value)||0;
+  const unit = unitEl.value;
+  const now = new Date().toISOString();
+  const rows = [['timestamp','mode','speed_m_s','unit','L0_m','T_s'] , [now, mode, v, unit, L0, T]];
+  const csv = rows.map(r=>r.join(',')).join('');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'superluminal_experiment.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+});
+
+helpBtn.addEventListener('click', ()=>{ helpText.style.display = helpText.style.display === 'none' ? 'block' : 'none'; });
+
+</script>
+</body>
+</html>
